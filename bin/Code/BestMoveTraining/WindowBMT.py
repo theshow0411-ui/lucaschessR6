@@ -982,6 +982,16 @@ class WBMT(LCDialog.LCDialog):
         if path_fns is None:
             return
 
+        if path_fns.startswith("personal_random|"):
+            from Code.Personal.aleatorio import positions
+
+            target = self.configuration.paths.path_in_userdata("Personal/Aleatorio.fns")
+            with QTMessages.one_moment_please(self):
+                total = positions.build(path_fns.split("|", 1)[1], target)
+            if not total:
+                return
+            path_fns = target
+
         with open(path_fns, "rt", encoding="utf-8", errors="ignore") as f:
             li_fen = []
             for linea in f:

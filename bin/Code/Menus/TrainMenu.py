@@ -7,6 +7,8 @@ from Code.Base.Constantes import (
     TACTICS_PERSONAL,
 )
 from Code.Menus import BaseMenu, TrainMenuRun
+from Code.Personal.aleatorio import positions
+from Code.Personal.aleatorio import icon as random_icon
 from Code.QT import Iconos, QTDialogs
 from Code.Tactics import Tactics
 from Code.Translations import TrListas
@@ -266,12 +268,24 @@ class TrainMenu(BaseMenu.RootMenu):
                     if isinstance(valor, dict):
                         # Si el valor es un diccionario, es una carpeta (submenú)
                         rsubmenu = xsubmenu.new_submenu(_F(clave), icono)
+                        folder_random = valor
+                        levels = 0
+                        while isinstance(folder_random, dict):
+                            folder_random = next(iter(folder_random.values()))
+                            levels += 1
+                        for _level in range(levels):
+                            folder_random = os.path.dirname(folder_random)
+                        if positions.has_enough(folder_random):
+                            rsubmenu.new(f"personal_random|{folder_random}", "Aleatorio", random_icon.dado())
                         crear_menu_recursivo(valor, rsubmenu)
                     else:
                         xsubmenu.new(valor, self.tr_training(clave[:-4]), icono_fns)
 
             crear_menu_recursivo(estructura_menu, submenu)
 
+        self.submenu_training_positions.new(
+            f"personal_random|{Code.path_resource('Trainings')}", "Aleatorio", random_icon.dado()
+        )
         gen_folder(Code.path_resource("Trainings"), self.submenu_training_positions, icono_base)
 
         submenu_personal = self.submenu_training_positions.new_submenu(_("Personal Training"), icono_personal)

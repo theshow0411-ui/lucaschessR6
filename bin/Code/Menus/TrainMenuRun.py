@@ -144,6 +144,21 @@ class TrainMenuRun:
             w = WindowMemoria.WMemoryMain(self.procesador.main_window)
             w.exec()
 
+        elif resp.startswith("personal_random|"):
+            from Code.Personal.aleatorio import positions
+            from Code.SQL import UtilSQL
+            from Code.TrainPositions.TrainPositions import TrainPositions
+
+            target = Code.configuration.paths.path_in_userdata("Personal/Aleatorio.fns")
+            with QTMessages.one_moment_please(self.parent):
+                total = positions.build(resp.split("|", 1)[1], target)
+            if total:
+                with UtilSQL.DictSQL(Code.configuration.paths.file_trainings()) as db:
+                    data = db[target] or {}
+                    data["POSULTIMO"] = 1
+                    db[target] = data
+                TrainPositions(self.procesador.main_window).train_position(target)
+
         elif resp == "leitner":
             w = WLeitner.WLeitner(self.procesador.main_window)
             if bool(w.exec()):
