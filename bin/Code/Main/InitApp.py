@@ -8,6 +8,10 @@ from Code.Z import Util
 
 
 def init_app_style(app, configuration):
+    from Code.Personal.ui import pages
+
+    pages.install(app)
+
     # - Style
     style = configuration.x_style
     if style == "windows11":

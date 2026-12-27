@@ -549,6 +549,13 @@ class TabsAnalysis(QtWidgets.QWidget):
         self.tabs.new_tab(self.tabtree, _("Tree"))
         self.tabs.setTabIcon(1, Iconos.Arbol())
 
+        from Code.Personal.explorer.tab import TabExplorer
+
+        self.tabexplorer = TabExplorer(self, configuration)
+        self.li_tabs.append(("personal_explorer", self.tabexplorer))
+        self.tabs.new_tab(self.tabexplorer, "Explorador")
+        self.tabs.setTabIcon(2, Iconos.Lichess())
+
         self.tabs.dispatch_change(self.tab_changed)
 
         tab_button = QtWidgets.QToolButton(self)
@@ -570,6 +577,7 @@ class TabsAnalysis(QtWidgets.QWidget):
 
         self.tabs.quita_x(0)
         self.tabs.quita_x(1)
+        self.tabs.quita_x(2)
 
         layout = Colocacion.V()
         layout.control(self.tabs).margen(0)

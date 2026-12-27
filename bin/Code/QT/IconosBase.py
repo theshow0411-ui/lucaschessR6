@@ -1,3 +1,5 @@
+import os
+
 from PySide6 import QtGui
 
 import Code
@@ -56,9 +58,11 @@ class Icons:
             return resp
         is_pixmap = name_icon[0] == "p"
         name = name_icon[2:] if is_pixmap else name_icon
-        xfrom, xto = self.dic_icons[name]
-        pm = QtGui.QPixmap()
-        pm.loadFromData(self.bin_icons[xfrom:xto])
+        own = Code.path_resource("..", "MisIconos", f"{name}.png")
+        pm = QtGui.QPixmap(own) if os.path.isfile(own) else QtGui.QPixmap()
+        if pm.isNull():
+            xfrom, xto = self.dic_icons[name]
+            pm.loadFromData(self.bin_icons[xfrom:xto])
         resp = pm if is_pixmap else QtGui.QIcon(pm)
         self.cache[name_icon] = resp
         return resp

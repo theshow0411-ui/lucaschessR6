@@ -30,6 +30,13 @@ class LCDialog(QtWidgets.QDialog):
         shortcut_alt_o = QtGui.QShortcut(QtGui.QKeySequence("Alt+O"), self)
         shortcut_alt_o.activated.connect(self.pressed_shortcut_alt_o)
 
+    def setVisible(self, visible: bool) -> None:
+        if visible:
+            from Code.Personal.ui import pages
+
+            pages.before_show(self)
+        super().setVisible(visible)
+
     def pressed_shortcut_alt_o(self) -> None:
         self.move(QtCore.QPoint(0, 0))
 

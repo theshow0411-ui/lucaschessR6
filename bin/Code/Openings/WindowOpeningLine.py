@@ -109,7 +109,7 @@ class WLines(LCDialog.LCDialog):
         self.tabs_analysis = POLAnalisis.TabsAnalysis(self, self.procesador, self.configuration)
 
         widget = QtWidgets.QWidget()
-        widget.setStyleSheet("background-color:lightgray;")
+        widget.setStyleSheet("background-color:%s;" % (Code.dic_colors["BACKGROUND"] if Code.configuration.x_style_mode.startswith("Moderno") else "lightgray"))
         widget_layout = Colocacion.H().control(self.glines)
         widget_layout.margen(3)
         widget.setLayout(widget_layout)
@@ -697,6 +697,8 @@ class WLines(LCDialog.LCDialog):
                 _("Database opening explorer"),
                 Iconos.DatabaseImport(),
             )
+            frommenu.separador()
+            frommenu.opcion(("personal_lichess", game_base), "Explorador de Lichess", Iconos.Lichess())
 
             if is_all:
                 frommenu.separador()
@@ -744,6 +746,11 @@ class WLines(LCDialog.LCDialog):
             self.import_dbopening_explorer(game)
         elif tipo == "database":
             self.import_database(game)
+        elif tipo == "personal_lichess":
+            from Code.Personal.explorer import window as lichess_window
+
+            if not lichess_window.import_lines(self, game):
+                return
         elif tipo == "voyager2":
             self.voyager2(game)
         elif tipo == "opening":
@@ -1016,6 +1023,7 @@ class WLines(LCDialog.LCDialog):
 
     def set_jugada(self, njug):
         """Recibimos informacion del panel del board"""
+        self.tabs_analysis.tabexplorer.position_changed(self.game, njug)
         if njug >= 0:
             self.tabs_analysis.set_position(self.game, njug)
 
@@ -1641,6 +1649,7 @@ class WLines(LCDialog.LCDialog):
         board.dbVisual.save_movables_board(board)
         self.dbop.setconfig("WHITEBOTTOM", board.is_white_bottom)
         self.tabs_analysis.save_config()
+        self.tabs_analysis.tabexplorer.shutdown()
         self.dbop.close()
         self.save_video()
         self.procesador.close_engines()
