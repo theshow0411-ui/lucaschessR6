@@ -241,6 +241,10 @@ def dic_text_nags(num_nag):
 
 
 def nag_color(num_nag):
+    from Code.Personal.ui import symbols
+
+    if num_nag in symbols.COLORS:
+        return symbols.COLORS[num_nag]
     if not xdic_colors:
         xdic_colors[GOOD_MOVE] = Code.dic_colors["GOOD_MOVE"]
         xdic_colors[MISTAKE] = Code.dic_colors["MISTAKE"]

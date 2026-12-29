@@ -650,8 +650,9 @@ class WBase(QtWidgets.QWidget):
                 image_initial += "C"
 
         pgn = move.pgn_figurines() if Code.configuration.x_pgn_withfigurines else move.pgn_translated()
-        if color_nag:
-            color = Nags.nag_color(color_nag)
+        from Code.Personal.ui import symbols
+
+        color = symbols.list_color(move, color_nag, color)
 
         if move.has_themes():
             if not image_initial:

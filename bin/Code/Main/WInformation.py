@@ -205,6 +205,14 @@ class Information(QtWidgets.QWidget):
             w = WNags.WNags(self, self.nags, self.move)
             if w.exec():
                 self.show_rating()
+                # Personal: la lista y el tablero deben mostrar lo que acabas de elegir
+                self.move.personal_manual = True
+                manager = self.get_manager()
+                manager.refresh_pgn()
+                manager.board.set_position(self.move.position)
+                manager.board.put_arrow_sc(self.move.from_sq, self.move.to_sq)
+                if Code.configuration.x_show_rating:
+                    manager.show_nags(self.move)
 
     def show_rating(self):
         if self.move:

@@ -1608,7 +1608,9 @@ class ManagerPlayAgainstEngine(Manager.Manager):
             if rm:
                 move.analysis = self.mrm_tutor, n_pos
                 nag, color = self.mrm_tutor.set_nag_color(rm)
-                move.add_nag(nag)
+                from Code.Personal.ui import symbols
+
+                move.add_nag(symbols.analysis_nag(move, nag))
 
         self.move_the_pieces(move.list_piece_moves, False)
         self.add_move(move)

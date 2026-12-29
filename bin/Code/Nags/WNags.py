@@ -52,7 +52,11 @@ class WNags(LCDialog.LCDialog):
         self.grid.refresh()
 
     def aceptar(self):
-        self.current_move.li_nags = list(self.st_current_nags)
+        # Personal: si eliges otra valoración principal, sustituye a la anterior
+        old = {nag for nag in self.current_move.li_nags if nag <= 6}
+        if {nag for nag in self.st_current_nags if nag <= 6} - old:
+            self.st_current_nags -= old
+        self.current_move.li_nags = sorted(self.st_current_nags)
         self.save_video()
         self.accept()
 

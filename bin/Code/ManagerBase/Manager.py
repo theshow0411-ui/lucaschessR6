@@ -582,14 +582,14 @@ class Manager:
                     )
                     if move_check.is_book:
                         nag = 1001
+        from Code.Personal.ui import symbols
+
+        nag = symbols.board_nag(move_check, nag)
         poscelda = (
             0 if (move_check.to_sq[0] < move_check.from_sq[0]) and (move_check.to_sq[1] < move_check.from_sq[1]) else 1
         )
-        if nag != NO_RATING or (nag == NO_RATING and move_check.analysis):
+        if nag != NO_RATING:
             board.put_rating(move_check.from_sq, move_check.to_sq, nag, poscelda)
-        if nag != 1000 and move_check.in_the_opening:
-            poscelda = 1 if poscelda == 0 else 0
-            board.put_rating(move_check.from_sq, move_check.to_sq, 1000, poscelda)
 
     def show_bestmove(self, move_check):
         mrm, pos = move_check.analysis

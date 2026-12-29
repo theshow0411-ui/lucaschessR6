@@ -283,5 +283,7 @@ class MarkerSC(BoardBlocks.BloqueEspSC):
             painter.drawRect(self.rect)
 
     def boundingRect(self):
+        if getattr(self, "personal_rect", None) is not None:
+            return self.personal_rect
         x = 1
         return QtCore.QRectF(self.rect).adjusted(-x, -x, x * 2, x * 2)

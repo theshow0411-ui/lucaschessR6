@@ -81,7 +81,7 @@ def dark_title_bar(window):
 class _TitleBars(QtCore.QObject):
     def eventFilter(self, obj, event):
         if event.type() == QtCore.QEvent.Type.Show and isinstance(obj, QtWidgets.QWidget) and obj.isWindow():
-            if Code.configuration.x_style_mode.endswith("oscuro"):
+            if Code.configuration.x_style_mode in ("Dark", "Moderno oscuro"):
                 dark_title_bar(obj)
         return False
 
@@ -91,6 +91,12 @@ _title_bars = None
 
 def install(app):
     global _title_bars
+    from Code.Personal.ui import theme
+
+    theme.install()
     if _title_bars is None:
         _title_bars = _TitleBars(app)
         app.installEventFilter(_title_bars)
+        from Code.Personal.ui import symbols
+
+        symbols.ResultWatcher(app)

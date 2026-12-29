@@ -367,7 +367,9 @@ class AnalysisGame(QtCore.QObject):
 
         rm = mrm.li_rm[pos_act]
         nag, _ = mrm.set_nag_color(rm)
-        move.add_nag(nag)
+        from Code.Personal.ui import symbols
+
+        move.add_nag(symbols.analysis_nag(move, nag))
         return rm, nag
 
     def _process_main_move(

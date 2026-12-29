@@ -573,6 +573,10 @@ class Board(QtWidgets.QGraphicsView):
             self.png64Exterior = self.png64Exterior
 
         self.colorTexto = self.config_board.colorTexto()
+        if Code.configuration.x_style_mode.startswith("Moderno"):  # Personal.ui
+            self.colorExterior = QtGui.QColor(Code.dic_colors["BACKGROUND"]).rgba()
+            self.colorTexto = QtGui.QColor(Code.dic_colors["FOREGROUND"]).rgba()
+            self.png64Exterior = ""
 
         self.colorFrontera = self.config_board.colorFrontera()
 
@@ -2368,6 +2372,11 @@ class Board(QtWidgets.QGraphicsView):
         self.register_movable(svg)
 
     def put_rating(self, _from_sq, to_sq, color, poscelda):
+        from Code.Personal.ui import symbols
+
+        own = symbols.nag_svg(color)
+        if own:
+            Code.dic_markers[color] = own
         if color not in Code.dic_markers:
             dicm = {
                 GOOD_MOVE: "good_move",
@@ -2393,7 +2402,11 @@ class Board(QtWidgets.QGraphicsView):
         reg_svg.a1h8 = to_sq + to_sq
         reg_svg.siMovible = False
         reg_svg.poscelda = poscelda
+        reg_svg.psize = 140  # Personal: valoraciones más visibles
         marker = self.create_marker(reg_svg)
+        from Code.Personal.ui import symbols
+
+        symbols.animate(marker)
         self.register_movable(marker)
         self.escena.update()
 

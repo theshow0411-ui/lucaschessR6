@@ -11,6 +11,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from Code.Base import Game
 from Code.Personal.explorer import client, engine, marks
+from Code.Personal.ui import theme
 from Code.QT import Iconos
 
 FILTERS = (
@@ -23,6 +24,25 @@ FILTERS = (
 SPEEDS = (("Rápidas y clásicas", "rapid,classical"), ("Blitz y rápidas", "blitz,rapid"), ("Blitz", "blitz"))
 ENGINE_SECONDS = 1.5
 BAR_ROLE = QtCore.Qt.ItemDataRole.UserRole + 1
+
+
+LIGHT = {
+    "#221f1c": "#f3eee2", "#2b2824": "#e6dfcf", "#33302c": "#e2d9c6", "#35312c": "#d8ceb9",
+    "#45403a": "#c9bea5", "#4a453e": "#c5b99f", "#f0e9da": "#24211e", "#a8a196": "#5f584e",
+    "#8b857b": "#6b6459", "#7d776e": "#6b6459", "#e3b341": "#9a6a12", "#8fbc6a": "#4d7c2a",
+    "#6fb3d2": "#2f7fa3",
+}
+
+
+def themed(color):
+    """Los colores están pensados en oscuro; en un estilo claro se cambian por su pareja."""
+    return color if theme.is_dark() else LIGHT.get(color, color)
+
+
+def themed_css(css):
+    for dark, light in LIGHT.items():
+        css = css if theme.is_dark() else css.replace(dark, "@" + light[1:])
+    return css.replace("@", "#")
 
 
 def short_number(number):
@@ -49,7 +69,7 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         state = QtWidgets.QStyle.StateFlag
         if option.state & (state.State_MouseOver | state.State_Selected):
-            painter.fillRect(rect, QtGui.QColor("#33302c"))
+            painter.fillRect(rect, QtGui.QColor(themed("#33302c")))
         font = QtGui.QFont(option.font)
 
         def size(points, bold=False):
@@ -58,7 +78,7 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
             painter.setFont(font)
 
         def text(x, width, value, color, align=flag.AlignLeft):
-            painter.setPen(QtGui.QColor(color))
+            painter.setPen(QtGui.QColor(themed(color)))
             painter.drawText(QtCore.QRect(x, rect.y(), width, rect.height()), flag.AlignVCenter | align, value)
 
         x = rect.x() + 8
@@ -95,9 +115,9 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         freq = start + width_bar + 14
         middle = rect.y() + rect.height() // 2 - 3
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
-        painter.setBrush(QtGui.QColor("#45403a"))
+        painter.setBrush(QtGui.QColor(themed("#45403a")))
         painter.drawRoundedRect(freq, middle, 46, 6, 3, 3)
-        painter.setBrush(QtGui.QColor("#6fb3d2"))
+        painter.setBrush(QtGui.QColor(themed("#6fb3d2")))
         painter.drawRoundedRect(freq, middle, max(6, round(46 * row["share"])), 6, 3, 3)
         size(10)
         text(freq + 54, 56, short_number(row["games"]), "#a8a196", flag.AlignRight)
@@ -108,7 +128,7 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         elif row["danger"]:
             size(11)
             text(status, 46, "⚠", "#e3b341")
-        painter.setPen(QtGui.QColor("#35312c"))
+        painter.setPen(QtGui.QColor(themed("#35312c")))
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
         painter.restore()
 
@@ -222,7 +242,7 @@ class TabExplorer(QtWidgets.QWidget):
 
         self.setObjectName("explorer")
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setStyleSheet(STYLE)
+        self.setStyleSheet(themed_css(STYLE))
 
         self.lb_opening = QtWidgets.QLabel("Posición inicial")
         self.lb_opening.setObjectName("opening")
@@ -264,12 +284,11 @@ class TabExplorer(QtWidgets.QWidget):
         self.tree.setMouseTracking(True)
         self.tree.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         self.tree.setItemDelegate(RowDelegate(self.tree))
-        self.tree.itemClicked.connect(self.show_arrow)
-        self.tree.itemDoubleClicked.connect(self.add_move)
+        self.tree.itemClicked.connect(self.clicked_move)
 
         self.status = QtWidgets.QLabel("")
         self.status.setWordWrap(True)
-        legend = QtWidgets.QLabel("★ maestros  ◆ motor  ✓ líneas preparadas  ⚠ frecuente sin respuesta · doble clic: añadir")
+        legend = QtWidgets.QLabel("★ maestros  ◆ motor  ✓ líneas preparadas  ⚠ frecuente sin respuesta · clic: añadir")
         legend.setWordWrap(True)
         button_lichess = QtWidgets.QPushButton("Lichess ↗")
         button_lichess.clicked.connect(self.open_lichess)
@@ -378,6 +397,7 @@ class TabExplorer(QtWidgets.QWidget):
             drawn = board.create_arrow(arrow)
             board.li_arrows.append(drawn)
             self.arrows.append(drawn)
+            drawn.setAcceptedMouseButtons(QtCore.Qt.MouseButton.NoButton)  # no tapa las piezas
             drawn.show()
 
     def _token_file(self):
@@ -478,12 +498,12 @@ class TabExplorer(QtWidgets.QWidget):
             self.tree.addTopLevelItem(item)
         self.update_status()
 
-    def show_arrow(self, item, _column):
+    def clicked_move(self, item, _column):
+        """Un clic añade la jugada. Se hace después, porque al añadirla la lista cambia."""
         uci = self.rows[self.tree.indexOfTopLevelItem(item)]["uci"]
-        self.wlines.pboard.board.put_arrow_sc(uci[:2], uci[2:4])
+        QtCore.QTimer.singleShot(0, lambda: self.add_uci(uci))
 
-    def add_move(self, item, _column):
-        uci = self.rows[self.tree.indexOfTopLevelItem(item)]["uci"]
+    def add_uci(self, uci):
         game = Game.Game()
         game.read_pv(" ".join(self.pv + [uci]))
         if len(game) < self.wlines.num_jg_inicial + 1:
