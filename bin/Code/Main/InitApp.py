@@ -19,6 +19,11 @@ def init_app_style(app, configuration):
     app.setStyle(QtWidgets.QStyleFactory.create(style))
 
     # - Style Mode
+    # Personal: los antiguos Dark y Light pasan a los nuevos
+    replaced = {"Dark": "Moderno oscuro", "Light": "Moderno claro"}
+    if configuration.x_style_mode in replaced:
+        configuration.x_style_mode = replaced[configuration.x_style_mode]
+        configuration.graba()
     style_mode = configuration.x_style_mode
     path_qss = Code.path_resource("Styles", f"{style_mode}.qss")
     if not os.path.isfile(path_qss):

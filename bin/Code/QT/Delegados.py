@@ -152,6 +152,8 @@ class EtiquetaPGN(QtWidgets.QStyledItemDelegate):
                             li.append(symbol)
                         else:
                             dolar += 1
+                    elif x == "\u2715":  # Personal: omisión
+                        li.append(x)
                 if dolar:
                     li.append("$" if dolar == 1 else "$*")
                 st_nags = li
@@ -214,7 +216,9 @@ class EtiquetaPGN(QtWidgets.QStyledItemDelegate):
         if indicador_inicial:
             painter.save()
             painter.translate(x_total, y_total)
-            painter.drawPixmap(0, 0, dicPM[indicador_inicial])
+            from Code.Personal.ui import symbols
+
+            symbols.draw_indicator(painter, dicPM, indicador_inicial, h_total)
             painter.restore()
 
         if theme:
@@ -289,14 +293,15 @@ class EtiquetaPGN(QtWidgets.QStyledItemDelegate):
 
         if txt_analysis:
             document_analysis = QtGui.QTextDocument()
-            font = option.font
+            font = QtGui.QFont(option.font)
+            font.setPointSizeF(max(8.0, font.pointSizeF() - 1.5))  # Personal: la evaluación, discreta
             document_analysis.setDefaultFont(font)
             if color:
                 txt_analysis = f'<font color="{color}">{txt_analysis}</font>'
             document_analysis.setHtml(txt_analysis)
             w_analysis = document_analysis.idealWidth()
             painter.save()
-            painter.translate(x_total + (w_total - w_analysis) + 2, y)
+            painter.translate(x_total + (w_total - w_analysis) - 3, y + 1)
             document_analysis.drawContents(painter)
             painter.restore()
             x += w_analysis + 2

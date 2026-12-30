@@ -57,7 +57,8 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
     """Una fila: jugada, marcas, barra de resultados, frecuencia y partidas."""
 
     def sizeHint(self, option, index):
-        return QtCore.QSize(500, 40)
+        row = index.data(BAR_ROLE)
+        return QtCore.QSize(500, 28 if row and "header" in row else 40)
 
     def paint(self, painter, option, index):
         row = index.data(BAR_ROLE)
@@ -66,6 +67,15 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         rect = option.rect
         flag = QtCore.Qt.AlignmentFlag
         painter.save()
+        if "header" in row:
+            font = QtGui.QFont(option.font)
+            font.setPointSize(9)
+            font.setBold(True)
+            painter.setFont(font)
+            painter.setPen(QtGui.QColor(themed("#8fbc6a" if row["header"] == "TU RESPUESTA" else "#8b857b")))
+            painter.drawText(rect.adjusted(8, 0, 0, -3), flag.AlignBottom | flag.AlignLeft, row["header"])
+            painter.restore()
+            return
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         state = QtWidgets.QStyle.StateFlag
         if option.state & (state.State_MouseOver | state.State_Selected):
@@ -95,22 +105,26 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         width_bar = max(140, min(300, rect.width() - 400))
         height = 22
         top = rect.y() + (rect.height() - height) // 2
-        painter.save()
-        clip = QtGui.QPainterPath()
-        clip.addRoundedRect(QtCore.QRectF(start, top, width_bar, height), 4, 4)
-        painter.setClipPath(clip)
-        size(9, True)
-        position = start
-        parts = (("white", "#e6dcc5", "#24211e"), ("draws", "#6d6962", "#f0e9da"), ("black", "#141311", "#e6dcc5"))
-        for number, (key, back, front) in enumerate(parts):
-            width = start + width_bar - position if number == 2 else round(width_bar * row[key])
-            part = QtCore.QRect(position, top, width, height)
-            painter.fillRect(part, QtGui.QColor(back))
-            if width > 26:
-                painter.setPen(QtGui.QColor(front))
-                painter.drawText(part, flag.AlignCenter, f"{row[key] * 100:.0f}")
-            position += width
-        painter.restore()
+        if row["white"] is None:
+            size(9)
+            text(start, width_bar, "fuera de Lichess", "#8b857b")
+        else:
+            painter.save()
+            clip = QtGui.QPainterPath()
+            clip.addRoundedRect(QtCore.QRectF(start, top, width_bar, height), 4, 4)
+            painter.setClipPath(clip)
+            size(9, True)
+            position = start
+            parts = (("white", "#e6dcc5", "#24211e"), ("draws", "#6d6962", "#f0e9da"), ("black", "#141311", "#e6dcc5"))
+            for number, (key, back, front) in enumerate(parts):
+                width = start + width_bar - position if number == 2 else round(width_bar * row[key])
+                part = QtCore.QRect(position, top, width, height)
+                painter.fillRect(part, QtGui.QColor(back))
+                if width > 26:
+                    painter.setPen(QtGui.QColor(front))
+                    painter.drawText(part, flag.AlignCenter, f"{row[key] * 100:.0f}")
+                position += width
+            painter.restore()
 
         freq = start + width_bar + 14
         middle = rect.y() + rect.height() // 2 - 3
@@ -359,18 +373,57 @@ class TabExplorer(QtWidgets.QWidget):
         return white_to_move == (self.sides.checkedId() == 0)
 
     def update_status(self):
-        """Recalcula qué está preparado en tus líneas y redibuja las flechas."""
+        """Recalcula qué está preparado en tus líneas y vuelve a armar la lista."""
         if not self.rows:
             return
         mine = self.my_turn()
-        for row, item in zip(self.rows, self.items()):
+        xpvs = self.wlines.dbop.li_xpv
+        for row in self.rows:
             xpv = FasterCode.pv_xpv(" ".join(self.pv + [row["uci"]]))
-            row["count"] = marks.prepared_lines(self.wlines.dbop.li_xpv, xpv, mine)
-            row["danger"] = marks.is_danger(row["count"], mine, row["share"])
-            item.setData(0, BAR_ROLE, row)
-        self.tree.viewport().update()
+            count = marks.prepared_lines(xpvs, xpv, mine)
+            # En tu turno solo importa qué elegiste: ni cheques ni avisos
+            row["chosen"] = mine and count > 0
+            row["count"] = 0 if mine else count
+            row["danger"] = marks.is_danger(row["count"], mine, row["share"]) if not mine else False
+        self.render()
+
+    def render(self):
+        """Arriba tu respuesta (si ya elegiste); debajo, las alternativas."""
+        chosen = [row for row in self.rows if row.get("chosen")]
+        others = [row for row in self.rows if not row.get("chosen")]
+        entries = [{"header": "TU RESPUESTA"}] + chosen + [{"header": "ALTERNATIVAS"}] + others if chosen else others
+        self.tree.clear()
+        for data in entries:
+            item = QtWidgets.QTreeWidgetItem([""])
+            item.setData(0, BAR_ROLE, data)
+            if "header" in data:
+                item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
+            self.tree.addTopLevelItem(item)
         if self.isVisible():
-            self.draw_arrows(self.rows[:4])
+            self.draw_arrows(chosen + others[: max(0, 4 - len(chosen))])
+
+    def outside_lichess(self, rows):
+        """Respuestas tuyas que Lichess no lista: también deben verse arriba."""
+        if not self.my_turn():
+            return []
+        prefix = FasterCode.pv_xpv(" ".join(self.pv)) if self.pv else ""
+        known = {row["uci"] for row in rows}
+        extra = []
+        for line in self.wlines.dbop.li_xpv:
+            if len(line) <= len(prefix) or not line.startswith(prefix):
+                continue
+            moves = FasterCode.xpv_pv(line).split()
+            if len(moves) <= len(self.pv) or moves[len(self.pv)] in known:
+                continue
+            uci = moves[len(self.pv)]
+            known.add(uci)
+            board = chess.Board(self.fen)
+            try:
+                san = board.san(chess.Move.from_uci(uci))
+            except ValueError:
+                continue
+            extra.append({"uci": uci, "san": san, "games": 0, "share": 0.0, "white": None, "star": False})
+        return extra
 
     def choice(self):
         return FILTERS[self.filters.checkedId()][1]
@@ -391,7 +444,7 @@ class TabExplorer(QtWidgets.QWidget):
         for row in rows:
             arrow = board.config_board.fTransicion().copia()
             arrow.a1h8 = row["uci"][:4]
-            arrow.color = arrow.colorinterior = 0x8FBC6A if row.get("count") else 0xE3B341
+            arrow.color = arrow.colorinterior = 0x8FBC6A if row.get("count") or row.get("chosen") else 0xE3B341
             arrow.opacity = 0.45 + 0.4 * row["share"]
             arrow.destino = "c"
             drawn = board.create_arrow(arrow)
@@ -476,31 +529,31 @@ class TabExplorer(QtWidgets.QWidget):
             elif kind == "rows":
                 self.fill(data)
             elif kind == "engine":
-                for row, item in zip(self.rows, self.items()):
+                for row in self.rows:
                     if row["uci"] in data:
                         row["diamond"] = True
-                        item.setData(0, BAR_ROLE, row)
-                self.tree.viewport().update()
+                self.render()
 
     def items(self):
         return [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
 
     def fill(self, rows):
-        self.tree.clear()
-        self.rows = rows
         self.status.setText("" if rows else "Lichess no tiene partidas en esta posición con este filtro.")
+        rows = rows + self.outside_lichess(rows)
         ply = len(self.pv)
         prefix = f"{ply // 2 + 1}." if ply % 2 == 0 else f"{ply // 2 + 1}…"
         for row in rows:
-            row.update(prefix=prefix, diamond=False, count=0, danger=False)
-            item = QtWidgets.QTreeWidgetItem([""])
-            item.setData(0, BAR_ROLE, row)
-            self.tree.addTopLevelItem(item)
+            row.update(prefix=prefix, diamond=False, count=0, danger=False, chosen=False)
+        self.rows = rows
+        self.tree.clear()
         self.update_status()
 
     def clicked_move(self, item, _column):
         """Un clic añade la jugada. Se hace después, porque al añadirla la lista cambia."""
-        uci = self.rows[self.tree.indexOfTopLevelItem(item)]["uci"]
+        data = item.data(0, BAR_ROLE)
+        if not data or "header" in data:
+            return
+        uci = data["uci"]
         QtCore.QTimer.singleShot(0, lambda: self.add_uci(uci))
 
     def add_uci(self, uci):

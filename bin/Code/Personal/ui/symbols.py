@@ -3,7 +3,7 @@ import base64
 import os
 
 import chess
-from PySide6 import QtCore
+from PySide6 import QtCore, QtGui
 
 import Code
 from Code.Base.Constantes import (
@@ -97,11 +97,48 @@ def is_manual(move):
         return True
 
 
+def advantage_before(move):
+    """Ventaja que ya tenías antes de la jugada anterior del rival (centipeones), o None."""
+    try:
+        moves = move.game.li_moves
+        index = next(i for i, other in enumerate(moves) if other is move)
+        if index >= 1 and moves[index - 1].analysis:
+            return -moves[index - 1].analysis[0].li_rm[0].centipawns_abs()
+        if index >= 2 and moves[index - 2].analysis:
+            mrm, pos = moves[index - 2].analysis
+            return mrm.li_rm[pos].centipawns_abs()
+    except (AttributeError, IndexError, StopIteration, TypeError):
+        pass
+    return None
+
+
+def advantage_before(move):
+    """Ventaja que ya tenías antes de la jugada anterior del rival (centipeones), o None."""
+    try:
+        moves = move.game.li_moves
+        index = next(i for i, other in enumerate(moves) if other is move)
+        if index >= 1 and moves[index - 1].analysis:
+            return -moves[index - 1].analysis[0].li_rm[0].centipawns_abs()
+        if index >= 2 and moves[index - 2].analysis:
+            mrm, pos = moves[index - 2].analysis
+            return mrm.li_rm[pos].centipawns_abs()
+    except (AttributeError, IndexError, StopIteration, TypeError):
+        pass
+    return None
+
+
 def _missed(move):
+    """Omisión: apareció una oportunidad nueva y no la tomaste.
+
+    Si la ventaja ya era tuya y la regalas, no es omisión: es un error del motor (?, ??).
+    """
     if not move.analysis:
         return False
     mrm, pos = move.analysis
-    return is_miss(mrm.li_rm[0].centipawns_abs(), mrm.li_rm[pos].centipawns_abs())
+    if not is_miss(mrm.li_rm[0].centipawns_abs(), mrm.li_rm[pos].centipawns_abs()):
+        return False
+    before = advantage_before(move)
+    return before is None or before < CHANCE
 
 
 def board_nag(move, nag):
@@ -261,3 +298,87 @@ def set_area(item):
     )
     item.setAcceptedMouseButtons(QtCore.Qt.MouseButton.NoButton)  # no tapa las piezas vecinas
     item.scene().update()
+
+
+MISS_TEXT = "\u2715"  # la X de la omisión en la lista
+
+
+def list_marks(move, st_nags, image):
+    """Lo que la lista enseña junto a la jugada, igual que el tablero."""
+    try:
+        if is_manual(move):
+            return st_nags, image
+        if is_book(move):
+            image = image or ""
+            if "O" not in image:
+                image = "O" + image
+            return set(), image
+        if _missed(move):
+            return {MISS_TEXT}, image
+    except (AttributeError, ValueError, TypeError, IndexError):
+        pass
+    return st_nags, image
+
+
+_book_icon = None
+
+
+def draw_indicator(painter, pixmaps, key, height):
+    """Dibuja el indicador de la izquierda; el de libro usa tu imagen."""
+    global _book_icon
+    if "O" in key and _book_icon is None:
+        path = Code.path_resource("..", "MisIconos", "simbolos", "libro.png")
+        _book_icon = QtGui.QPixmap()
+        if os.path.isfile(path):
+            _book_icon = QtGui.QPixmap(path).scaled(
+                17, 17, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation
+            )
+    if "O" in key and not _book_icon.isNull():
+        painter.drawPixmap(1, 2, _book_icon)
+        rest = key.replace("O", "")
+        if rest and rest in pixmaps:
+            painter.drawPixmap(2, height - pixmaps[rest].height() - 1, pixmaps[rest])
+    else:
+        painter.drawPixmap(0, 0, pixmaps[key])
+
+
+MISS_TEXT = "\u2715"  # la X de la omisión en la lista
+
+
+def list_marks(move, st_nags, image):
+    """Lo que la lista enseña junto a la jugada, igual que el tablero."""
+    try:
+        if is_manual(move):
+            return st_nags, image
+        if is_book(move):
+            image = image or ""
+            if "O" not in image:
+                image = "O" + image
+            return set(), image
+        if _missed(move):
+            return {MISS_TEXT}, image
+    except (AttributeError, ValueError, TypeError, IndexError):
+        pass
+    return st_nags, image
+
+
+_book_icon = None
+
+
+def draw_indicator(painter, pixmaps, key, height):
+    """Dibuja el indicador de la izquierda; el de libro usa tu imagen."""
+    global _book_icon
+    if "O" in key and _book_icon is None:
+        path = Code.path_resource("..", "MisIconos", "simbolos", "libro.png")
+        _book_icon = QtGui.QPixmap()
+        if os.path.isfile(path):
+            _book_icon = QtGui.QPixmap(path).scaled(
+                17, 17, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation
+            )
+    if "O" in key and not _book_icon.isNull():
+        painter.drawPixmap(1, 2, _book_icon)
+        rest = key.replace("O", "")
+        if rest and rest in pixmaps:
+            painter.drawPixmap(2, height - pixmaps[rest].height() - 1, pixmaps[rest])
+    else:
+        painter.drawPixmap(0, 0, pixmaps[key])

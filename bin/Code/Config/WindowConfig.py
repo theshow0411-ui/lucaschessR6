@@ -49,6 +49,11 @@ def options(parent, configuration):
         if entry.name.endswith(".qss"):
             name = entry.name[:-4]
             li_modes.append([_F(name), name])
+    # Personal: un solo claro y un solo oscuro; el de siempre se llama Clásico
+    names = {"Moderno claro": "Claro", "Moderno oscuro": "Oscuro", "By default": "Clásico"}
+    order = list(names)
+    li_modes = [[names.get(name, label), name] for label, name in li_modes if name not in ("Light", "Dark")]
+    li_modes.sort(key=lambda mode: order.index(mode[1]) if mode[1] in order else len(order))
     form.combobox(_("Mode"), li_modes, configuration.x_style_mode)
 
     form.combobox(_("Type of icons"), IconosBase.icons.combobox(), configuration.x_style_icons)

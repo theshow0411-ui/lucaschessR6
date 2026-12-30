@@ -79,6 +79,8 @@ def adapt_pixmap(pixmap):
 
 def icon_pixmap(name, original):
     """MisIconos/oscuro|claro/<nombre>.png, después MisIconos/<nombre>.png y por último el original."""
+    if mode() == "By default":  # Clásico: los iconos originales del programa
+        return original
     folder = "oscuro" if is_dark() else "claro"
     for parts in ((folder, f"{name}.png"), (f"{name}.png",)):
         path = Code.path_resource("..", "MisIconos", *parts)

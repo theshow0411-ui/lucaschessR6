@@ -305,7 +305,7 @@ class WBase(QtWidgets.QWidget):
 
     def create_information_block(self):
         configuration = self.manager.configuration
-        width_pgn = configuration.x_pgn_width
+        width_pgn = max(configuration.x_pgn_width, 396)  # Personal: la lista, menos apretada
         width_each_color = (width_pgn - 52 - 18) // 2
         # n_ancho_labels = width_pgn // 2 - 4
         # # Pgn
@@ -328,7 +328,7 @@ class WBase(QtWidgets.QWidget):
             self,
             o_columns,
             is_column_header_movable=False,
-            heigh_row=configuration.x_pgn_rowheight,
+            heigh_row=max(configuration.x_pgn_rowheight, 30),
         )
         self.pgn.setMinimumWidth(width_pgn)
         self.pgn.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -653,6 +653,7 @@ class WBase(QtWidgets.QWidget):
         from Code.Personal.ui import symbols
 
         color = symbols.list_color(move, color_nag, color)
+        st_nags, image_initial = symbols.list_marks(move, st_nags, image_initial)
 
         if move.has_themes():
             if not image_initial:

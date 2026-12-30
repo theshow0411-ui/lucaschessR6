@@ -197,6 +197,7 @@ class BoardLines(QtWidgets.QWidget):
 
     def cambiado_valoracion(self):
         self.setvalue("VALORACION", self.cbValoracion.valor())
+        self.goto_move_num(self.pos_move)  # redibuja el símbolo
 
     def cambiado_ventaja(self):
         self.setvalue("VENTAJA", self.cbVentaja.valor())
@@ -302,6 +303,9 @@ class BoardLines(QtWidgets.QWidget):
             self.board.show_lichess_graphics(comment)
         if move:
             self.board.put_arrow_sc(move.from_sq, move.to_sq)
+            if valoracion != NO_RATING:  # Personal: la valoración de la línea también se ve en el tablero
+                corner = 0 if move.to_sq < move.from_sq else 1
+                self.board.put_rating(move.from_sq, move.to_sq, valoracion, corner)
 
         if self.clock_running:
             self.board.disable_all()

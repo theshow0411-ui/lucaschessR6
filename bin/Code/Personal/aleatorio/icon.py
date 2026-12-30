@@ -12,9 +12,6 @@ _PNG = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAHjElEQVR42u2beZCWcxzAP++7
 
 
 def dado():
-    own = Code.path_resource("..", "MisIconos", "Aleatorio.png")
-    if os.path.isfile(own):
-        return QtGui.QIcon(theme.adapt_pixmap(QtGui.QPixmap(own)))
     pixmap = QtGui.QPixmap()
     pixmap.loadFromData(base64.b64decode(_PNG), "PNG")
-    return QtGui.QIcon(theme.adapt_pixmap(pixmap))
+    return QtGui.QIcon(theme.icon_pixmap("Aleatorio", pixmap))

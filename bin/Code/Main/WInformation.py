@@ -252,6 +252,9 @@ class Information(QtWidgets.QWidget):
                 else:
                     self.lb_opening.set_foreground_background("#ffffff", "#aaaaaa")
                 self.lb_opening.show()
+                from Code.Personal.ui import header
+
+                header.apply(self)
 
             if move.comment:
                 self.comment.set_text(move.comment)
@@ -268,6 +271,9 @@ class Information(QtWidgets.QWidget):
                     self.lb_opening.set_text(opening)
                     self.lb_opening.set_foreground_background("#eeeeee", "#474d59")
                     self.lb_opening.show()
+                    from Code.Personal.ui import header
+
+                    header.apply(self)
 
     def keyPressEvent(self, event):
         pass  # Para que ESC no cierre el programa
